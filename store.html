@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopEasy</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1c2430;--muted:#5d6775;--main:#1f5eff;--line:#dde1e8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+header{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 5%;z-index:2}
+header h1{font-size:1.4rem;color:var(--main);margin-right:auto}
+input,select{padding:9px 12px;border:1px solid var(--line);border-radius:6px;font:inherit}
+button{background:var(--main);color:#fff;border:0;border-radius:6px;padding:9px 14px;font:inherit;cursor:pointer}
+.hero{padding:40px 5%;background:#e6edff}
+main{padding:24px 5%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:16px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.pic{font-size:4rem;text-align:center;padding:16px;background:var(--bg);border-radius:8px}
+.item small{color:var(--muted)}
+.item button{margin-top:auto}
+aside{position:fixed;top:0;right:0;height:100%;width:min(340px,100%);background:var(--card);border-left:1px solid var(--line);padding:20px;overflow:auto;display:none;z-index:3}
+aside.open{display:block}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:10px 0}
+.row button{padding:2px 10px}
+.total{font-weight:700;margin:16px 0}
+footer{text-align:center;padding:24px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ShopEasy</h1>
+  <input id="search" type="search" placeholder="Search products" aria-label="Search products">
+  <select id="category" aria-label="Category">
+    <option value="">All categories</option>
+    <option>Electronics</option>
+    <option>Fashion</option>
+    <option>Home</option>
+  </select>
+  <button id="openCart">Cart (<span id="count">0</span>)</button>
+</header>
+
+<section class="hero">
+  <h2>Everyday things, fair prices</h2>
+  <p>Pick what you need and add it to your cart.</p>
+</section>
+
+<main>
+  <h2>Products</h2>
+  <div class="grid" id="products"></div>
+</main>
+
+<aside id="cart" aria-label="Shopping cart">
+  <button id="closeCart">Close</button>
+  <h2>Your cart</h2>
+  <div id="cartItems"></div>
+  <p class="total">Total: ₹<span id="total">0</span></p>
+  <button id="checkout">Place order</button>
+  <p id="message" role="status"></p>
+</aside>
+
+<footer>© 2027 ShopEasy</footer>
+
+<script>
+const products = [
+  ["Headphones", 1499, "Electronics", "🎧"],
+  ["Smart watch", 2499, "Electronics", "⌚"],
+  ["T-shirt", 499, "Fashion", "👕"],
+  ["Running shoes", 1999, "Fashion", "👟"],
+  ["Backpack", 899, "Fashion", "🎒"],
+  ["Table lamp", 749, "Home", "💡"],
+  ["Coffee mug", 249, "Home", "☕"],
+  ["Potted plant", 349, "Home", "🪴"]
+];
+const cart = {};
+const $ = id => document.getElementById(id);
+const money = n => n.toLocaleString("en-IN");
+
+function showProducts() {
+  const q = $("search").value.toLowerCase();
+  const cat = $("category").value;
+  const html = products.map(([name, price, type, pic], i) =>
+    name.toLowerCase().includes(q) && (!cat || type === cat) ? `
+    <div class="item">
+      <div class="pic">${pic}</div>
+      <h3>${name}</h3>
+      <small>${type}</small>
+      <strong>₹${money(price)}</strong>
+      <button onclick="change(${i}, 1)">Add to cart</button>
+    </div>` : "").join("");
+  $("products").innerHTML = html || "<p>No products found. Try another search.</p>";
+}
+
+function change(i, step) {
+  cart[i] = (cart[i] || 0) + step;
+  if (cart[i] <= 0) delete cart[i];
+  $("message").textContent = "";
+  showCart();
+}
+
+function showCart() {
+  let total = 0, count = 0;
+  const html = Object.entries(cart).map(([i, qty]) => {
+    const [name, price] = products[i];
+    total += price * qty;
+    count += qty;
+    return `<div class="row"><span>${name}</span>
+      <span><button onclick="change(${i},-1)">−</button> ${qty}
+      <button onclick="change(${i},1)">+</button></span></div>`;
+  }).join("");
+  $("cartItems").innerHTML = html || "<p>Your cart is empty.</p>";
+  $("total").textContent = money(total);
+  $("count").textContent = count;
+}
+
+$("search").oninput = showProducts;
+$("category").onchange = showProducts;
+$("openCart").onclick = () => $("cart").classList.add("open");
+$("closeCart").onclick = () => $("cart").classList.remove("open");
+$("checkout").onclick = () => {
+  if (!Object.keys(cart).length) {
+    $("message").textContent = "Add a product first.";
+    return;
+  }
+  for (const i in cart) delete cart[i];
+  showCart();
+  $("message").textContent = "Demo order placed. No payment was taken.";
+};
+
+showProducts();
+showCart();
+</script>
+</body>
+</html>
